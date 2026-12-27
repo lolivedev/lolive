@@ -1,6 +1,5 @@
 package com.ho.lolive.presentation.detail
 
-import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,7 +25,8 @@ class DetailViewModel @Inject constructor(
     connectivityObserver: ConnectivityObserver,
 ) : ViewModel() {
 
-    private var currentRoomId = Uri.decode(checkNotNull(savedStateHandle.get<String>("roomId")))
+    private val query = savedStateHandle.get<String>("query").orEmpty()
+    private var currentRoomId = checkNotNull(savedStateHandle.get<String>("roomId"))
 
     private val _uiState = MutableStateFlow(DetailUiState())
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
@@ -34,7 +34,7 @@ class DetailViewModel @Inject constructor(
     private var retryCount = 0
     private var loadRoomJob: Job? = null
     private var retryJob: Job? = null
-    private var hadNetworkLoss = false
+    private var stableJob: Job? = null
     private var pendingPlaybackRetry = false
 
     companion object {
@@ -46,14 +46,7 @@ class DetailViewModel @Inject constructor(
         viewModelScope.launch {
             connectivityObserver.observe().collect { connected ->
                 _uiState.update { it.copy(networkConnected = connected) }
-                if (!connected) {
-                    hadNetworkLoss = true
-                    return@collect
-                }
-                // 只在「曾断网」或「播放错误待重试」时恢复，避免首次连通/抖动打断正常播放。
-                if (hadNetworkLoss || pendingPlaybackRetry) {
-                    hadNetworkLoss = false
-                    retryCount = 0
+                if (connected && pendingPlaybackRetry && _uiState.value.wantsPlay) {
                     scheduleRetry(immediate = true)
                 }
             }
@@ -73,9 +66,29 @@ class DetailViewModel @Inject constructor(
     }
 
     fun manualRetry() {
-        retryCount = 0
-        pendingPlaybackRetry = true
-        scheduleRetry(immediate = true)
+        val state = _uiState.value
+        if (state.loading) return
+        loadRoom(state.currentRoomId ?: currentRoomId, refresh = true)
+    }
+
+    fun togglePlayback() {
+        val play = !_uiState.value.wantsPlay
+        _uiState.update { it.copy(wantsPlay = play) }
+        if (!play) {
+            retryJob?.cancel()
+        } else if (pendingPlaybackRetry && _uiState.value.networkConnected) {
+            scheduleRetry(immediate = true)
+        }
+    }
+
+    fun onPlayingChanged(playing: Boolean) {
+        stableJob?.cancel()
+        if (playing) {
+            stableJob = viewModelScope.launch {
+                delay(5000L)
+                retryCount = 0
+            }
+        }
     }
 
     fun playPrevious() {
@@ -89,32 +102,29 @@ class DetailViewModel @Inject constructor(
     }
 
     fun onPlayerError(message: String) {
+        stableJob?.cancel()
         if (retryCount >= MAX_RETRY_COUNT) {
-            pendingPlaybackRetry = true
+            pendingPlaybackRetry = false
             _uiState.update { it.copy(playerErrorMessage = message, maxRetryReached = true) }
             return
         }
         pendingPlaybackRetry = true
         _uiState.update { it.copy(playerErrorMessage = message, maxRetryReached = false) }
-        retryCount += 1
-        val backoff = 1000L * retryCount.coerceAtMost(5)
+        val backoff = 1000L * (retryCount + 1)
         scheduleRetry(immediate = false, backoffMs = backoff)
     }
 
-    fun dismissPlayerError() {
-        _uiState.update { it.copy(playerErrorMessage = null, maxRetryReached = false) }
-    }
-
-    private fun loadRoom(roomId: String) {
+    private fun loadRoom(roomId: String, refresh: Boolean = false) {
         // Cancel any in-flight load so a late-arriving result cannot overwrite the newest selection.
         loadRoomJob?.cancel()
         retryJob?.cancel()
         retryCount = 0
         pendingPlaybackRetry = false
-        hadNetworkLoss = false
+        stableJob?.cancel()
         loadRoomJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
+                    wantsPlay = true,
                     loading = true,
                     currentRoomId = roomId,
                     room = null,
@@ -126,13 +136,13 @@ class DetailViewModel @Inject constructor(
                 )
             }
 
-            when (val result = getRoomDetailUseCase(roomId)) {
+            when (val result = getRoomDetailUseCase(roomId, refresh)) {
                 is AppResult.Success -> {
                     retryCount = 0
                     pendingPlaybackRetry = false
                     currentRoomId = roomId
-                    val previousId = getAdjacentRoomUseCase.previous(roomId)
-                    val nextId = getAdjacentRoomUseCase.next(roomId)
+                    val previousId = getAdjacentRoomUseCase.previous(roomId, query)
+                    val nextId = getAdjacentRoomUseCase.next(roomId, query)
 
                     // 同一次状态更新里递增 retryToken，避免「房间变更 + 额外 token」触发两次 prepare。
                     _uiState.update {
@@ -172,16 +182,15 @@ class DetailViewModel @Inject constructor(
             if (!immediate && backoffMs > 0L) {
                 delay(backoffMs)
             }
-            if (!_uiState.value.networkConnected && !immediate) {
-                // 断网时不空转 bump token，等网络恢复分支再触发。
-                return@launch
-            }
+            val state = _uiState.value
+            if (!state.networkConnected || !state.wantsPlay) return@launch
+            retryCount++
             pendingPlaybackRetry = false
             triggerRetry()
         }
     }
 
     private fun triggerRetry() {
-        _uiState.update { it.copy(retryToken = it.retryToken + 1) }
+        _uiState.update { it.copy(retryToken = it.retryToken + 1, playerErrorMessage = null) }
     }
 }

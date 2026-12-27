@@ -47,7 +47,7 @@ class PlatformListAdapter(
         private val iconView: ImageView = itemView.findViewById(R.id.platformItemIcon)
         private val titleView: TextView = itemView.findViewById(R.id.platformItemTitle)
         private val onlineView: TextView = itemView.findViewById(R.id.platformItemOnline)
-        private val selectedTag: TextView = itemView.findViewById(R.id.platformSelectedTag)
+        private val selectedTag: ImageView = itemView.findViewById(R.id.platformSelectedTag)
 
         fun bind(item: LivePlatform, selectedAddress: String?) {
             val context = itemView.context
@@ -57,24 +57,18 @@ class PlatformListAdapter(
             onlineView.text = context.getString(R.string.online_count, item.onlineCount)
             selectedTag.isVisible = selected
             iconView.load(item.iconUrl) {
-                crossfade(true)
-                placeholder(R.drawable.logo)
-                error(R.drawable.logo)
+                crossfade(false)
+                placeholder(R.mipmap.ic_launcher_round)
+                error(R.mipmap.ic_launcher_round)
             }
 
             val bgColor = if (selected) {
                 ContextCompat.getColor(context, R.color.platform_selected_bg)
             } else {
-                ContextCompat.getColor(context, android.R.color.white)
-            }
-            val strokeColor = if (selected) {
-                ContextCompat.getColor(context, R.color.platform_selected_stroke)
-            } else {
-                ContextCompat.getColor(context, R.color.home_outline)
+                ContextCompat.getColor(context, R.color.home_card)
             }
             card.setCardBackgroundColor(bgColor)
-            card.strokeColor = strokeColor
-            card.strokeWidth = if (selected) 3 else 2
+            card.isSelected = selected
 
             itemView.setOnClickListener {
                 onClick(item)

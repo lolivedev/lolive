@@ -18,6 +18,11 @@ val cmakeFile = file("src/main/cpp/CMakeLists.txt")
 val hasNativeSource = cmakeFile.exists()
 val usePrebuiltNative = providers.gradleProperty("usePrebuiltNative").orNull == "true"
 val enableCmakeNative = hasNativeSource && !usePrebuiltNative
+if (usePrebuiltNative) {
+    check(nativeAbis.all { file("src/main/jniLibs/$it/librtmp-jni.so").isFile }) {
+        "缺少支持 16 KB 的预编译 RTMP 库，请先运行 build_native_so.bat 重新导出。"
+    }
+}
 
 android {
     namespace = "com.ho.lolive"
@@ -128,6 +133,8 @@ android {
     }
 
     packaging {
+        // 保留 AAR 中的 Java 接口，优先合并项目内重新编译的同名 JNI 库。
+        jniLibs.pickFirsts += "lib/**/librtmp-jni.so"
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -195,12 +202,12 @@ detekt {
 
 tasks.register<Copy>("exportNativeSo") {
     group = "build"
-    description = "Build release native library and copy liblolive_native.so into src/main/jniLibs for all ABIs."
+    description = "Build release native libraries and copy them into src/main/jniLibs for all ABIs."
     onlyIf { hasNativeSource }
     dependsOn("externalNativeBuildRelease")
     val abis = nativeAbis.toSet()
     from(layout.buildDirectory.dir("intermediates/cxx/RelWithDebInfo")) {
-        include("**/obj/**/liblolive_native.so")
+        include("**/obj/**/liblolive_native.so", "**/obj/**/librtmp-jni.so")
         includeEmptyDirs = false
         eachFile {
             val abi = relativePath.segments.firstOrNull { it in abis }

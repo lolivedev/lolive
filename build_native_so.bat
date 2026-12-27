@@ -23,6 +23,10 @@ if errorlevel 1 (
 
 set "ABIS=armeabi-v7a arm64-v8a x86 x86_64"
 for %%A in (%ABIS%) do (
+  if not exist "app\src\main\jniLibs\%%A\librtmp-jni.so" (
+    echo [ERROR] Missing output: app\src\main\jniLibs\%%A\librtmp-jni.so
+    exit /b 1
+  )
   if not exist "app\src\main\jniLibs\%%A\liblolive_native.so" (
     echo [ERROR] Missing output: app\src\main\jniLibs\%%A\liblolive_native.so
     exit /b 1

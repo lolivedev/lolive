@@ -22,7 +22,7 @@ object DatabaseModule {
     ): LoliveDatabase {
         return Room.databaseBuilder(context, LoliveDatabase::class.java, "lolive.db")
             .addMigrations(LoliveDatabase.MIGRATION_1_2)
-            .addMigrations(LoliveDatabase.MIGRATION_2_3)
+            .addMigrations(LoliveDatabase.MIGRATION_2_3, LoliveDatabase.MIGRATION_3_4)
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()
     }

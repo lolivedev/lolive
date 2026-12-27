@@ -13,163 +13,133 @@
         app:show_buffering="never"
         app:use_controller="false" />
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/playerTopBar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:background="#5C000000"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="8dp"
-        android:paddingVertical="6dp">
-
+        android:layout_height="80dp"
+        android:background="@drawable/player_scrim"
+        android:padding="8dp">
         <ImageButton
             android:id="@+id/playerBackButton"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
+            style="@style/TapIcon.Player"
             android:contentDescription="@string/close"
-            android:padding="5dp"
-            android:src="@drawable/ic_arrow_back_flat"
-            android:tint="@android:color/white" />
+            android:src="@drawable/ic_lo_back" />
+    </FrameLayout>
 
-        <TextView
-            android:id="@+id/playerTitleText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@android:color/white"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
         android:id="@+id/controlDock"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="14dp"
-        app:cardBackgroundColor="#5212181A"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingTop="48dp"
+        android:paddingBottom="12dp"
+        android:background="@drawable/dock_scrim">
+
+        <TextView
+            android:id="@+id/playerTitleText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@android:color/white"
+            android:textSize="21sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/playerPlatform"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="5dp"
+            android:drawableStart="@drawable/live_dot"
+            android:drawablePadding="7dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:textColor="#E6FFFFFF"
+            android:textSize="13sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="6dp">
+            android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
+            <ImageButton
                 android:id="@+id/prevButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:text="@string/prev_room"
-                android:textAllCaps="false"
-                android:textColor="#ECFFFFFF"
-                android:textSize="11sp"
-                app:backgroundTint="#24323D40"
-                app:cornerRadius="12dp"
-                app:rippleColor="#33FFFFFF"
-                app:strokeColor="#40FFFFFF"
-                app:strokeWidth="1dp" />
+                style="@style/TapIcon.Player"
+                android:contentDescription="@string/prev_room"
+                android:src="@drawable/ic_lo_previous" />
 
-
-
-            <com.google.android.material.button.MaterialButton
+            <ImageButton
                 android:id="@+id/pauseButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:text="@string/pause"
-                android:textAllCaps="false"
-                android:textColor="#ECFFFFFF"
-                android:textSize="11sp"
-                app:backgroundTint="#24323D40"
-                app:cornerRadius="12dp"
-                app:rippleColor="#33FFFFFF"
-                app:strokeColor="#40FFFFFF"
-                app:strokeWidth="1dp" />
+                style="@style/TapIcon.Player"
+                android:contentDescription="@string/pause"
+                android:src="@drawable/ic_lo_pause" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/retryButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:text="@string/retry"
-                android:textAllCaps="false"
-                android:textColor="#ECFFFFFF"
-                android:textSize="11sp"
-                app:backgroundTint="#24323D40"
-                app:cornerRadius="12dp"
-                app:rippleColor="#33FFFFFF"
-                app:strokeColor="#40FFFFFF"
-                app:strokeWidth="1dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/fullscreenButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:text="@string/fullscreen"
-                android:textAllCaps="false"
-                android:textColor="#ECFFFFFF"
-                android:textSize="11sp"
-                app:backgroundTint="#24323D40"
-                app:cornerRadius="12dp"
-                app:rippleColor="#33FFFFFF"
-                app:strokeColor="#40FFFFFF"
-                app:strokeWidth="1dp" />
-
-            <com.google.android.material.button.MaterialButton
+            <ImageButton
                 android:id="@+id/nextButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:text="@string/next_room"
-                android:textAllCaps="false"
-                android:textColor="#ECFFFFFF"
-                android:textSize="11sp"
-                app:backgroundTint="#24323D40"
-                app:cornerRadius="12dp"
-                app:rippleColor="#33FFFFFF"
-                app:strokeColor="#40FFFFFF"
-                app:strokeWidth="1dp" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+                style="@style/TapIcon.Player"
+                android:contentDescription="@string/next_room"
+                android:src="@drawable/ic_lo_next" />
 
-    <ProgressBar
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/retryButton"
+                style="@style/TapIcon.Player"
+                android:contentDescription="@string/retry"
+                android:src="@drawable/ic_lo_retry" />
+
+            <ImageButton
+                android:id="@+id/fullscreenButton"
+                style="@style/TapIcon.Player"
+                android:contentDescription="@string/fullscreen"
+                android:src="@drawable/ic_lo_expand" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/detailLoadingView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:visibility="gone" />
+        android:background="@drawable/gesture_pill"
+        android:padding="14dp"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+        <ProgressBar
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:indeterminateTint="#00D9A0" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="@string/loading_video"
+            android:textColor="@android:color/white"
+            android:textSize="14sp" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/playerErrorText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="58dp"
-        android:background="#A9000000"
+        android:layout_gravity="center"
+        android:layout_margin="16dp"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:background="@drawable/gesture_pill"
         android:paddingHorizontal="12dp"
         android:paddingVertical="8dp"
         android:textColor="@android:color/white"
@@ -181,8 +151,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="56dp"
-        android:background="#CCB00020"
+        android:layout_marginTop="68dp"
+        android:background="@drawable/gesture_pill"
         android:paddingHorizontal="12dp"
         android:paddingVertical="8dp"
         android:text="@string/network_lost"
@@ -195,11 +165,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="#AA000000"
+        android:background="@drawable/gesture_pill"
         android:paddingHorizontal="12dp"
         android:paddingVertical="8dp"
         android:textColor="@android:color/white"
-        android:textSize="13sp"
+        android:drawablePadding="10dp"
+        android:drawableTint="#00D9A0"
+        android:textSize="15sp"
         android:textStyle="bold"
         android:visibility="gone" />
 </FrameLayout>

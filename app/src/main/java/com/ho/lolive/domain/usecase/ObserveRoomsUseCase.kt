@@ -9,6 +9,6 @@ import kotlinx.coroutines.flow.Flow
 class ObserveRoomsUseCase @Inject constructor(
     private val repository: LiveRepository,
 ) {
-    operator fun invoke(platformTitle: String, query: String): Flow<PagingData<LiveRoom>> =
-        repository.observePagedRooms(platformTitle, query)
+    operator fun invoke(platformAddress: String, query: String): Flow<PagingData<LiveRoom>> =
+        repository.observePagedRooms(platformAddress, query)
 }

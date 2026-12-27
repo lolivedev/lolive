@@ -22,6 +22,7 @@ data class LiveRoomDetail(
     val streamUrl: String,
     val qualities: List<Quality>,
     val drmLicenseUrl: String?,
+    val platformTitle: String = "",
 )
 
 data class Quality(

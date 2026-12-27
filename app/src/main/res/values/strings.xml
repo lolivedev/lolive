@@ -48,4 +48,19 @@
     <string name="prev_room">Previous</string>
     <string name="next_room">Next</string>
     <string name="max_retry_reached">%1$s (Max retry attempts reached)</string>
+    <string name="load_error">Unable to load. Check your connection and retry.</string>
+    <string name="no_matches">No matching rooms. Try another search.</string>
+    <string name="more">More</string>
+    <string name="platform_refresh">Refresh platforms</string>
+    <string name="appearance">Appearance</string>
+    <string name="system_theme">System default</string>
+    <string name="light_theme">Light</string>
+    <string name="dark_theme">Dark</string>
+    <string name="recent">Recently used</string>
+    <string name="all_platforms">All platforms</string>
+    <string name="live_count">%1$d live rooms</string>
+    <string name="clear_search">Clear search</string>
+    <string name="loading_video">Connecting…</string>
+    <string name="switching">Loading room…</string>
+    <string name="no_platform_matches">No matching platforms</string>
 </resources>

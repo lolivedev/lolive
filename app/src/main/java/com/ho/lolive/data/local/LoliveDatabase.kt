@@ -9,13 +9,24 @@ import com.ho.lolive.data.local.entity.LiveRoomEntity
 
 @Database(
     entities = [LiveRoomEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class LoliveDatabase : RoomDatabase() {
     abstract fun liveRoomDao(): LiveRoomDao
 
     companion object {
+        // 旧 ID 包含未经转义的分隔符，不能可靠反推出平台地址。
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE live_rooms ADD COLUMN platformAddress TEXT NOT NULL DEFAULT ''")
+                db.execSQL("DROP INDEX IF EXISTS index_live_rooms_platformTitle_updatedAt")
+                db.execSQL(
+                    "CREATE INDEX index_live_rooms_platformAddress_updatedAt ON live_rooms(platformAddress, updatedAt)",
+                )
+            }
+        }
+
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

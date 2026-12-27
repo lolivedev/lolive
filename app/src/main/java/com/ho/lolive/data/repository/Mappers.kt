@@ -22,6 +22,7 @@ fun LiveRoomEntity.toDetail(): LiveRoomDetail {
         streamUrl = sourceUrl,
         qualities = listOf(Quality("Source", sourceUrl)),
         drmLicenseUrl = null,
+        platformTitle = platformTitle,
     )
 }
 

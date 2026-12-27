@@ -32,16 +32,16 @@ class LiveRepositoryImpl @Inject constructor(
     private val liveRoomDao: LiveRoomDao,
 ) : LiveRepository {
 
-    override fun observePagedRooms(platformTitle: String, query: String): Flow<PagingData<LiveRoom>> {
+    override fun observePagedRooms(platformAddress: String, query: String): Flow<PagingData<LiveRoom>> {
         val escapedQuery = escapeForLikeQuery(query.trim())
         return Pager(
             config = PagingConfig(
                 pageSize = 20,
                 initialLoadSize = 20,
-                prefetchDistance = 3,
+                prefetchDistance = 6,
                 enablePlaceholders = false,
             ),
-            pagingSourceFactory = { liveRoomDao.pagingSource(platformTitle, escapedQuery) },
+            pagingSourceFactory = { liveRoomDao.pagingSource(platformAddress, escapedQuery) },
         ).flow.map { pagingData ->
             pagingData.map { it.toDomain() }
         }
@@ -52,7 +52,7 @@ class LiveRepositoryImpl @Inject constructor(
             val platforms = apiService.getPlatforms(NativeEndpointBridge.platformsUrl()).platforms
                 .mapNotNull { platform ->
                     val decodedTitle = platform.title.decodeDisplayText()
-                    if (isBlockedPlatformTitle(decodedTitle)) return@mapNotNull null
+                    if (platform.address.isBlank() || decodedTitle.isBlank() || isBlockedPlatformTitle(decodedTitle)) return@mapNotNull null
                     LivePlatform(
                         title = decodedTitle,
                         address = platform.address,
@@ -71,16 +71,18 @@ class LiveRepositoryImpl @Inject constructor(
     override suspend fun refreshRooms(platform: LivePlatform): AppResult<Unit> {
         return try {
             val now = System.currentTimeMillis()
-            val roomEntities = apiService
+            val anchors = apiService
                 .getPlatformRooms(NativeEndpointBridge.platformRoomsUrl(platform.address))
                 .anchors
-                .mapIndexed { index, anchor ->
+            val roomEntities = anchors
+                .mapIndexedNotNull { index, anchor ->
                     val rawTitle = anchor.title.trim()
                     val rawStreamUrl = anchor.streamUrl.trim()
-                    // Drop query/fragment so CDN-signed stream URLs stay stable across refreshes.
-                    val streamKey = stableStreamKey(rawStreamUrl, rawTitle)
+                    if (rawStreamUrl.isBlank()) return@mapIndexedNotNull null
+                    val streamKey = stableStreamKey(rawStreamUrl)
                     LiveRoomEntity(
-                        id = "${platform.address}_${rawTitle}_${streamKey}",
+                        id = "${platform.address.length}:${platform.address}${rawTitle.length}:$rawTitle$streamKey",
+                        platformAddress = platform.address,
                         title = rawTitle.decodeDisplayText(),
                         coverUrl = anchor.coverUrl.normalizeImageUrl(),
                         streamUrl = rawStreamUrl,
@@ -92,11 +94,9 @@ class LiveRepositoryImpl @Inject constructor(
                     )
                 }
 
-            // Only replace when the upstream returned rooms; otherwise keep the cached list so an
-            // intermittent empty response (API hiccup) does not wipe the platform's rooms.
-            if (roomEntities.isNotEmpty()) {
-                liveRoomDao.replacePlatformRooms(platform.title, roomEntities)
-            }
+            // 明确的空数组表示全部下播。字段缺失或整批地址异常时保留上次缓存。
+            require(anchors.isEmpty() || roomEntities.isNotEmpty()) { "No usable stream URLs" }
+            liveRoomDao.replacePlatformRooms(platform.address, roomEntities)
             AppResult.Success(Unit)
         } catch (throwable: Throwable) {
             if (throwable is CancellationException) throw throwable
@@ -105,10 +105,17 @@ class LiveRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getRoomDetail(roomId: String): AppResult<LiveRoomDetail> {
+    override suspend fun getRoomDetail(roomId: String, refresh: Boolean): AppResult<LiveRoomDetail> {
         return try {
-            val entity = liveRoomDao.findById(roomId)
+            var entity = liveRoomDao.findById(roomId)
                 ?: return AppResult.Error(IllegalArgumentException("room not found"))
+            if (refresh && entity.platformAddress.isNotBlank()) {
+                val platform = LivePlatform(entity.platformTitle, entity.platformAddress, entity.platformIconUrl, 0)
+                if (refreshRooms(platform) is AppResult.Success) {
+                    entity = liveRoomDao.findById(roomId)
+                        ?: return AppResult.Error(IllegalArgumentException("room offline"))
+                }
+            }
             AppResult.Success(entity.toDetail())
         } catch (throwable: Throwable) {
             if (throwable is CancellationException) throw throwable
@@ -116,13 +123,13 @@ class LiveRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getPreviousRoomId(roomId: String): String? {
+    override suspend fun getPreviousRoomId(roomId: String, query: String): String? {
         return try {
             val current = liveRoomDao.findById(roomId) ?: return null
             // Cycle to the oldest room when the current one is the newest in the platform.
             // If only one room exists, adjacent collapses to self — treat as no neighbor.
-            val adjacent = liveRoomDao.findPreviousRoomId(current.platformTitle, current.updatedAt)
-                ?: liveRoomDao.findOldestRoomId(current.platformTitle)
+            val adjacent = liveRoomDao.findPreviousRoomId(current.platformAddress, current.updatedAt, escapeForLikeQuery(query))
+                ?: liveRoomDao.findOldestRoomId(current.platformAddress, escapeForLikeQuery(query))
             adjacent?.takeIf { it != roomId }
         } catch (throwable: Throwable) {
             if (throwable is CancellationException) throw throwable
@@ -131,12 +138,12 @@ class LiveRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getNextRoomId(roomId: String): String? {
+    override suspend fun getNextRoomId(roomId: String, query: String): String? {
         return try {
             val current = liveRoomDao.findById(roomId) ?: return null
             // Cycle to the newest room when the current one is the oldest in the platform.
-            val adjacent = liveRoomDao.findNextRoomId(current.platformTitle, current.updatedAt)
-                ?: liveRoomDao.findNewestRoomId(current.platformTitle)
+            val adjacent = liveRoomDao.findNextRoomId(current.platformAddress, current.updatedAt, escapeForLikeQuery(query))
+                ?: liveRoomDao.findNewestRoomId(current.platformAddress, escapeForLikeQuery(query))
             adjacent?.takeIf { it != roomId }
         } catch (throwable: Throwable) {
             if (throwable is CancellationException) throw throwable
@@ -205,10 +212,12 @@ class LiveRepositoryImpl @Inject constructor(
         return title.trim().replace(WHITESPACE_REGEX, "")
     }
 
-    private fun stableStreamKey(rawStreamUrl: String, rawTitle: String): String {
-        val value = rawStreamUrl.trim()
-        if (value.isEmpty()) return rawTitle
-        return value.substringBefore('?').substringBefore('#')
+    private fun stableStreamKey(url: String): String {
+        val value = url.substringBefore('#')
+        val parameters = value.substringAfter('?', "").split('&').filter {
+            it.isNotEmpty() && it.substringBefore('=').lowercase() !in setOf("token", "expires", "sign", "signature")
+        }
+        return value.substringBefore('?') + if (parameters.isEmpty()) "" else "?" + parameters.joinToString("&")
     }
 
     private fun escapeForLikeQuery(query: String): String {

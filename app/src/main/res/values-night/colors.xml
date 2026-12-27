@@ -1,0 +1,10 @@
+<resources>
+    <color name="home_background">#0B0D0E</color>
+    <color name="home_card">#171A1C</color>
+    <color name="home_outline">#2A3033</color>
+    <color name="home_text_primary">#F4F6F6</color>
+    <color name="home_text_secondary">#9CA6AB</color>
+    <color name="home_accent">#00D9A0</color>
+    <color name="platform_selected_bg">#10362F</color>
+    <color name="platform_selected_stroke">#00D9A0</color>
+</resources>

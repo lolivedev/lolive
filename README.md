@@ -5,15 +5,17 @@ Android 直播观看应用：平台切换、直播列表浏览、详情播放（
 | 项 | 值 |
 |---|---|
 | 包名 | `com.ho.lolive` |
-| 版本 | versionName `1.21` / versionCode `23` |
+| 版本 | versionName `1.23` / versionCode `25` |
 | minSdk / targetSdk | 24 / 34 |
 | JDK | **21**（`settings.gradle.kts` 强制校验） |
 
 ## 功能
 
-- 平台列表与底部弹窗切换
-- 按当前平台分页展示直播间，支持标题搜索
-- 详情页 ExoPlayer 播放（HLS / RTMP）
+- 首页使用 4:5 直播封面，按可用宽度布局 2 至 6 列。滚动时折叠品牌行，保留平台、搜索和更多操作。
+- 点击平台名称打开双列选择面板，支持搜索。最近主动选择的 6 个平台按地址去重，仅保存在本机。
+- 点击顶部搜索按钮筛选当前平台，退出搜索即清空条件。下拉刷新房间，更多菜单可刷新平台、检查更新和切换主题。
+- 主题支持跟随系统、始终浅色和始终深色，默认跟随系统。详情页保持深色。
+- 详情页使用 ExoPlayer 播放 HLS / RTMP，底部显示直播标题、平台及上一个、播放暂停、下一个、重试和全屏操作。
 - 手势：左滑下一个、右滑上一个；左半屏调亮度、右半屏调音量；点击显隐控制栏
 - 断网提示与有条件重试（避免正常播放被无故打断）
 - GitHub Release 版本对比与更新弹窗
@@ -121,6 +123,14 @@ $env:SIGNING_KEY_PASSWORD="你的密码"
 将剪贴板内容粘贴为 `SIGNING_KEYSTORE_BASE64` 的值即可。CI 仅在 runner 临时目录解码，job 结束后文件销毁。
 
 ## Native 构建
+
+Media3 保留原有的 RTMP Java 接口。NDK 从本地源码归档重新构建 `librtmp-jni.so`，以支持 16 KB 内存页。源码来自 [Ant Media 3.2.0](https://github.com/ant-media/LibRtmp-Client-for-Android/tree/6ab56766b9dd77e9a7ce78653f1988fcf2047004)，保留仓库 LICENSE 及 librtmp 源文件的 LGPL 声明。归档可在该仓库中用以下命令重建。
+
+```sh
+git archive --format=tar.gz -o rtmp-client-3.2.0.tar.gz 6ab56766b9dd77e9a7ce78653f1988fcf2047004 LICENSE rtmp-client/CMakeLists.txt rtmp-client/src/main/cpp
+```
+
+使用旧预编译目录的开发者需先重新导出，确保四个 ABI 均包含 `liblolive_native.so` 和 `librtmp-jni.so`。
 
 - 存在 `app/src/main/cpp/CMakeLists.txt` 且未指定预编译时：走 CMake 编译
 - 使用预编译 `.so`：

@@ -1,69 +1,61 @@
-<?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/platformItemCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="12dp"
-    android:layout_marginTop="6dp"
-    android:layout_marginEnd="12dp"
-    app:cardBackgroundColor="@android:color/white"
-    app:cardCornerRadius="14dp"
-    app:strokeColor="@color/home_outline"
-    app:strokeWidth="1dp">
+    android:layout_margin="3dp"
+    android:stateListAnimator="@animator/press_card"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="10dp">
-
+        android:minHeight="64dp"
+        android:padding="8dp">
         <ImageView
             android:id="@+id/platformItemIcon"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/circle_clip"
+            android:clipToOutline="true"
             android:contentDescription="@null"
-            android:scaleType="centerCrop"
-            android:src="@drawable/logo" />
-
+            android:scaleType="centerCrop" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
             android:layout_weight="1"
+            android:layout_marginStart="8dp"
             android:orientation="vertical">
-
             <TextView
                 android:id="@+id/platformItemTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:textColor="@color/home_text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
+                android:textSize="15sp" />
             <TextView
                 android:id="@+id/platformItemOnline"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:textColor="@color/home_text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
-
-        <TextView
+        <ImageView
             android:id="@+id/platformSelectedTag"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@color/platform_selected_stroke"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="3dp"
-            android:text="@string/selected"
-            android:textColor="@android:color/white"
-            android:textSize="11sp"
-            android:visibility="gone" />
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_lo_check"
+            android:tint="@color/home_accent"
+            android:contentDescription="@string/selected" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

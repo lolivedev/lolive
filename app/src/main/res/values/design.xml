@@ -1,0 +1,42 @@
+<resources>
+    <dimen name="brand_height">60dp</dimen>
+    <dimen name="action_height">56dp</dimen>
+    <dimen name="page_inset">16dp</dimen>
+    <dimen name="grid_half_gap">6dp</dimen>
+    <dimen name="cover_radius">16dp</dimen>
+    <dimen name="sheet_radius">28dp</dimen>
+    <style name="BaseLolive" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/home_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="colorPrimary">@color/home_accent</item>
+        <item name="colorAccent">@color/home_accent</item>
+        <item name="colorOnPrimary">@color/home_card</item>
+        <item name="colorSurface">@color/home_card</item>
+        <item name="colorOnSurface">@color/home_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/home_text_secondary</item>
+        <item name="android:colorAccent">@color/home_accent</item>
+    </style>
+    <style name="TapIcon">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:stateListAnimator">@animator/press_control</item>
+        <item name="android:tint">@color/home_text_primary</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <style name="TapIcon.Player">
+        <item name="android:tint">@android:color/white</item>
+        <item name="android:padding">10dp</item>
+    </style>
+    <style name="SectionLabel">
+        <item name="android:textColor">@color/home_text_secondary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="SheetShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/sheet_radius</item>
+        <item name="cornerSizeTopRight">@dimen/sheet_radius</item>
+    </style>
+</resources>
