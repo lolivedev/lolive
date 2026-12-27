@@ -1,21 +1,20 @@
 package com.ho.lolive
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.graphics.Color
+import android.content.res.Configuration
 import android.media.AudioManager
-import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
@@ -33,11 +32,11 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import com.google.android.material.button.MaterialButton
 import com.ho.lolive.domain.model.LiveRoomDetail
 import com.ho.lolive.presentation.detail.DetailUiState
 import com.ho.lolive.presentation.detail.DetailViewModel
 import com.ho.lolive.presentation.detail.FullScreenMode
+import com.ho.lolive.presentation.xml.InteractionRefreshRate
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -55,6 +54,18 @@ class DetailActivity : ComponentActivity() {
         RIGHT_VOLUME,
     }
 
+    private val refreshRate by lazy { InteractionRefreshRate(window) }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) refreshRate.boost()
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) refreshRate.boost() else refreshRate.release()
+    }
+
     private val viewModel: DetailViewModel by viewModels()
 
     private lateinit var rootView: View
@@ -66,17 +77,19 @@ class DetailActivity : ComponentActivity() {
     private lateinit var networkStatusText: TextView
     private lateinit var gestureHintText: TextView
     private lateinit var backButton: ImageButton
+    private lateinit var playerPlatform: TextView
     private lateinit var playerTitleText: TextView
-    private lateinit var previousButton: MaterialButton
-    private lateinit var nextButton: MaterialButton
-    private lateinit var pauseButton: MaterialButton
-    private lateinit var retryButton: MaterialButton
-    private lateinit var fullscreenButton: MaterialButton
+    private lateinit var previousButton: ImageButton
+    private lateinit var nextButton: ImageButton
+    private lateinit var pauseButton: ImageButton
+    private lateinit var retryButton: ImageButton
+    private lateinit var fullscreenButton: ImageButton
 
     private lateinit var player: ExoPlayer
     private lateinit var playerListener: Player.Listener
     private lateinit var audioManager: AudioManager
 
+    private var appliedFullscreen: FullScreenMode? = null
     private var latestUiState: DetailUiState = DetailUiState()
     private var isPlayerBuffering = false
     private var lastAppliedRoomId: String? = null
@@ -94,7 +107,6 @@ class DetailActivity : ComponentActivity() {
     private var gestureStartBrightness = 0.5f
     private var switchedInCurrentGesture = false
     private var movedBeyondSlopInCurrentGesture = false
-    private var shouldResumeOnStart = false
     private var controlsVisible = true
     private val controlsFadeDurationMs = 180L
     private val hideGestureHintRunnable = Runnable { gestureHintText.isVisible = false }
@@ -102,7 +114,14 @@ class DetailActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.BLACK),
+        )
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.detail_enter, R.anim.home_exit)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.home_enter, R.anim.detail_exit)
+        }
         setContentView(R.layout.activity_detail)
 
         bindViews()
@@ -112,7 +131,14 @@ class DetailActivity : ComponentActivity() {
         setupActions()
         observeState()
 
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun finish() {
+        super.finish()
+        if (android.os.Build.VERSION.SDK_INT < 34) {
+            overridePendingTransition(R.anim.home_enter, R.anim.detail_exit)
+        }
     }
 
     private fun bindViews() {
@@ -125,6 +151,7 @@ class DetailActivity : ComponentActivity() {
         networkStatusText = findViewById(R.id.networkStatusText)
         gestureHintText = findViewById(R.id.gestureHintText)
         backButton = findViewById(R.id.playerBackButton)
+        playerPlatform = findViewById(R.id.playerPlatform)
         playerTitleText = findViewById(R.id.playerTitleText)
         previousButton = findViewById(R.id.prevButton)
         nextButton = findViewById(R.id.nextButton)
@@ -149,7 +176,7 @@ class DetailActivity : ComponentActivity() {
     private fun setupPlayer() {
         player = ExoPlayer.Builder(this).build().apply {
             repeatMode = Player.REPEAT_MODE_OFF
-            playWhenReady = true
+            playWhenReady = false
         }
         playerListener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -158,11 +185,21 @@ class DetailActivity : ComponentActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                viewModel.onPlayerError(error.message ?: error.errorCodeName)
+                val state = viewModel.uiState.value
+                if (state.room != null && state.room.id == lastAppliedRoomId && state.retryToken == lastAppliedRetryToken) {
+                    viewModel.onPlayerError(getString(R.string.play_failed))
+                }
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                updatePauseButton(isPlaying || player.playWhenReady)
+                viewModel.onPlayingChanged(isPlaying)
+                if (isPlaying) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    showControlsTemporarily()
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    rootView.removeCallbacks(hideControlsRunnable)
+                }
             }
         }
         player.addListener(playerListener)
@@ -176,7 +213,10 @@ class DetailActivity : ComponentActivity() {
         touchSlop = ViewConfiguration.get(this).scaledTouchSlop
         horizontalSwitchThresholdPx = resources.displayMetrics.density * 64f
         val initialBrightness = window.attributes.screenBrightness
-        currentBrightness = if (initialBrightness in 0f..1f) initialBrightness else 0.5f
+        currentBrightness = if (initialBrightness in 0f..1f) initialBrightness else {
+            Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128)
+                .coerceIn(0, 255) / 255f
+        }
 
         playerView.setOnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -220,13 +260,15 @@ class DetailActivity : ComponentActivity() {
                             if (!switchedInCurrentGesture) {
                                 when {
                                     deltaX <= -horizontalSwitchThresholdPx -> {
-                                        viewModel.playNext()
+                                        if (viewModel.uiState.value.nextRoomId == null) return@setOnTouchListener true
+                                        switchRoom(next = true)
                                         showGestureHint(getString(R.string.next_room))
                                         switchedInCurrentGesture = true
                                     }
 
                                     deltaX >= horizontalSwitchThresholdPx -> {
-                                        viewModel.playPrevious()
+                                        if (viewModel.uiState.value.previousRoomId == null) return@setOnTouchListener true
+                                        switchRoom(next = false)
                                         showGestureHint(getString(R.string.prev_room))
                                         switchedInCurrentGesture = true
                                     }
@@ -246,7 +288,7 @@ class DetailActivity : ComponentActivity() {
                                         }
                                     }
                                     val brightnessPercent = (currentBrightness * 100f).roundToInt()
-                                    showGestureHint(getString(R.string.brightness_percent, brightnessPercent))
+                                    showGestureHint(getString(R.string.brightness_percent, brightnessPercent), R.drawable.ic_lo_sun)
                                 }
 
                                 VerticalAdjustSide.RIGHT_VOLUME -> {
@@ -259,7 +301,7 @@ class DetailActivity : ComponentActivity() {
                                         lastAppliedStreamVolume = targetVolume
                                     }
                                     val volumePercent = (targetVolume * 100f / maxStreamVolume).roundToInt()
-                                    showGestureHint(getString(R.string.volume_percent, volumePercent))
+                                    showGestureHint(getString(R.string.volume_percent, volumePercent), R.drawable.ic_lo_sound)
                                 }
                             }
                         }
@@ -285,34 +327,64 @@ class DetailActivity : ComponentActivity() {
         }
     }
 
-    private fun showGestureHint(message: String) {
+    private fun showGestureHint(message: String, icon: Int = 0) {
+        if (gestureHintText.tag != icon) {
+            gestureHintText.tag = icon
+            gestureHintText.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+        }
+        if (!gestureHintText.isVisible) {
+            gestureHintText.alpha = 0f
+            gestureHintText.animate().alpha(1f).setDuration(120L).start()
+        }
         gestureHintText.text = message
         gestureHintText.isVisible = true
         gestureHintText.removeCallbacks(hideGestureHintRunnable)
         gestureHintText.postDelayed(hideGestureHintRunnable, 900)
     }
 
+    private fun switchRoom(next: Boolean) {
+        val state = viewModel.uiState.value
+        if ((if (next) state.nextRoomId else state.previousRoomId) == null) return
+        if (next) viewModel.playNext() else viewModel.playPrevious()
+        // 只移动标题，不对 SurfaceView 做透明度或缩放变换。
+        playerTitleText.animate().cancel()
+        playerTitleText.translationX = (if (next) 24f else -24f) * resources.displayMetrics.density
+        playerTitleText.alpha = 0f
+        playerTitleText.animate().translationX(0f).alpha(1f).setDuration(200L).start()
+    }
+
     private fun setupActions() {
-        backButton.setOnClickListener { finish() }
+        onBackPressedDispatcher.addCallback(this) {
+            if (viewModel.uiState.value.fullScreenMode == FullScreenMode.NONE) finish() else viewModel.exitFullscreen()
+        }
+        backButton.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         previousButton.setOnClickListener {
-            viewModel.playPrevious()
+            switchRoom(next = false)
             showControlsTemporarily()
         }
         nextButton.setOnClickListener {
-            viewModel.playNext()
+            switchRoom(next = true)
             showControlsTemporarily()
         }
         pauseButton.setOnClickListener {
-            togglePlayback()
+            viewModel.togglePlayback()
             showControlsTemporarily()
         }
+        playerErrorText.setOnClickListener { retryButton.performClick() }
         retryButton.setOnClickListener {
+            retryButton.animate().cancel()
+            retryButton.rotation = 0f
+            retryButton.animate().rotation(360f).setDuration(380L).start()
             viewModel.manualRetry()
             showControlsTemporarily()
         }
         fullscreenButton.setOnClickListener {
             if (latestUiState.fullScreenMode == FullScreenMode.NONE) {
-                viewModel.setPortraitFullscreen()
+                if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                    viewModel.setLandscapeFullscreen()
+                } else {
+                    viewModel.setPortraitFullscreen()
+                }
             } else {
                 viewModel.exitFullscreen()
             }
@@ -333,14 +405,13 @@ class DetailActivity : ComponentActivity() {
     }
 
     private fun renderState(state: DetailUiState) {
-        applyFullscreen(state.fullScreenMode)
-        val enterFullscreen = state.fullScreenMode == FullScreenMode.NONE
-        fullscreenButton.text = if (enterFullscreen) {
-            getString(R.string.fullscreen)
-        } else {
-            getString(R.string.exit_fullscreen)
+        if (appliedFullscreen != state.fullScreenMode) {
+            appliedFullscreen = state.fullScreenMode
+            applyFullscreen(state.fullScreenMode)
+            val enterFullscreen = state.fullScreenMode == FullScreenMode.NONE
+            fullscreenButton.setImageResource(if (enterFullscreen) R.drawable.ic_lo_expand else R.drawable.ic_lo_collapse)
+            fullscreenButton.contentDescription = getString(if (enterFullscreen) R.string.fullscreen else R.string.exit_fullscreen)
         }
-        fullscreenButton.contentDescription = fullscreenButton.text
 
         networkStatusText.isVisible = !state.networkConnected
         if (!state.networkConnected) {
@@ -348,14 +419,23 @@ class DetailActivity : ComponentActivity() {
         }
 
         val room = state.room
+        playerPlatform.text = room?.platformTitle
+        playerPlatform.isVisible = !room?.platformTitle.isNullOrBlank()
+        retryButton.isEnabled = !state.loading
         if (room == null) {
+            if (lastAppliedRoomId != null) {
+                lastAppliedRoomId = null
+                player.stop()
+                player.clearMediaItems()
+            }
             if (state.loading) {
-                playerTitleText.text = getString(R.string.loading_rooms)
+                playerTitleText.text = getString(R.string.switching)
                 playerErrorText.isVisible = false
             } else {
-                playerTitleText.text = getString(R.string.play_failed)
+                playerTitleText.text = null
                 playerErrorText.isVisible = true
-                playerErrorText.text = state.errorMessage ?: getString(R.string.play_failed)
+                playerErrorText.text = getString(R.string.play_failed)
+                showControlsTemporarily()
             }
             pauseButton.isEnabled = false
             updatePauseButton(false)
@@ -365,7 +445,10 @@ class DetailActivity : ComponentActivity() {
                 playerErrorText.isVisible = false
             }
             maybeApplyMedia(room, state.retryToken)
-            pauseButton.isEnabled = true
+            player.playWhenReady = state.wantsPlay
+            updatePauseButton(state.wantsPlay)
+            pauseButton.isEnabled = !state.maxRetryReached
+            if (!state.wantsPlay) showControlsTemporarily()
         }
 
         previousButton.isEnabled = state.previousRoomId != null
@@ -377,12 +460,14 @@ class DetailActivity : ComponentActivity() {
             } else {
                 state.playerErrorMessage
             }
-            Toast.makeText(this, displayMessage, Toast.LENGTH_SHORT).show()
-            viewModel.dismissPlayerError()
+            showControlsTemporarily()
             playerErrorText.isVisible = true
             playerErrorText.text = displayMessage
         }
 
+        listOf(previousButton, nextButton, pauseButton, retryButton).forEach {
+            it.alpha = if (it.isEnabled) 1f else 0.4f
+        }
         renderLoadingState()
     }
 
@@ -408,25 +493,17 @@ class DetailActivity : ComponentActivity() {
 
         player.setMediaItem(mediaItemBuilder.build())
         player.prepare()
-        player.playWhenReady = true
-        updatePauseButton(true)
-    }
-
-    private fun togglePlayback() {
-        if (player.isPlaying || player.playWhenReady) {
-            player.pause()
-            player.playWhenReady = false
-            updatePauseButton(false)
-            return
-        }
-        player.playWhenReady = true
-        player.play()
-        updatePauseButton(true)
     }
 
     private fun updatePauseButton(playing: Boolean) {
-        pauseButton.text = if (playing) getString(R.string.pause) else getString(R.string.play)
-        pauseButton.contentDescription = pauseButton.text
+        val icon = if (playing) R.drawable.ic_lo_pause else R.drawable.ic_lo_play
+        if (pauseButton.tag == icon) return
+        pauseButton.tag = icon
+        pauseButton.animate().cancel()
+        pauseButton.rotation = if (playing) -12f else 12f
+        pauseButton.animate().rotation(0f).setDuration(160L).start()
+        pauseButton.setImageResource(icon)
+        pauseButton.contentDescription = getString(if (playing) R.string.pause else R.string.play)
     }
 
     private fun applyFullscreen(mode: FullScreenMode) {
@@ -445,6 +522,10 @@ class DetailActivity : ComponentActivity() {
     }
 
     private fun toggleControls() {
+        if (!player.isPlaying) {
+            showControlsTemporarily()
+            return
+        }
         setControlsVisible(!controlsVisible)
         if (controlsVisible) {
             scheduleControlsAutoHide()
@@ -460,23 +541,27 @@ class DetailActivity : ComponentActivity() {
 
     private fun scheduleControlsAutoHide() {
         rootView.removeCallbacks(hideControlsRunnable)
-        rootView.postDelayed(hideControlsRunnable, 3500L)
+        if (player.isPlaying) rootView.postDelayed(hideControlsRunnable, 3500L)
     }
 
     private fun setControlsVisible(visible: Boolean) {
+        if (controlsVisible == visible) return
         controlsVisible = visible
         animateControlVisibility(playerTopBar, visible)
         animateControlVisibility(controlDock, visible)
     }
 
     private fun animateControlVisibility(view: View, visible: Boolean) {
+        val offset = (if (view === playerTopBar) -10f else 10f) * resources.displayMetrics.density
         view.animate().cancel()
         if (visible) {
             if (!view.isVisible) {
+                view.translationY = offset
                 view.alpha = 0f
                 view.isVisible = true
             }
             view.animate()
+                .translationY(0f)
                 .alpha(1f)
                 .setDuration(controlsFadeDurationMs)
                 .start()
@@ -485,6 +570,7 @@ class DetailActivity : ComponentActivity() {
 
         if (!view.isVisible) return
         view.animate()
+            .translationY(offset)
             .alpha(0f)
             .setDuration(controlsFadeDurationMs)
             .withEndAction {
@@ -495,28 +581,14 @@ class DetailActivity : ComponentActivity() {
             .start()
     }
 
-    override fun onStart() {
-        super.onStart()
-        if (!::player.isInitialized || !shouldResumeOnStart) return
-        player.playWhenReady = true
-        player.play()
-        updatePauseButton(true)
-    }
-
     override fun onStop() {
-        if (::player.isInitialized) {
-            shouldResumeOnStart = player.playWhenReady
-            player.pause()
-            player.playWhenReady = false
-            updatePauseButton(false)
-        }
         super.onStop()
+        player.pause()
     }
 
     override fun onDestroy() {
         gestureHintText.removeCallbacks(hideGestureHintRunnable)
         rootView.removeCallbacks(hideControlsRunnable)
-        shouldResumeOnStart = false
         playerView.player = null
         player.removeListener(playerListener)
         player.release()
@@ -534,9 +606,10 @@ class DetailActivity : ComponentActivity() {
     companion object {
         private const val ROOM_ID_KEY = "roomId"
 
-        fun createIntent(context: Context, roomId: String): Intent {
+        fun createIntent(context: Context, roomId: String, query: String): Intent {
             return Intent(context, DetailActivity::class.java)
-                .putExtra(ROOM_ID_KEY, Uri.encode(roomId))
+                .putExtra(ROOM_ID_KEY, roomId)
+                .putExtra("query", query)
         }
     }
 }

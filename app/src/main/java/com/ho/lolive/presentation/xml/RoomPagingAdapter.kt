@@ -8,7 +8,9 @@ import android.widget.TextView
 import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import coil.dispose
 import coil.load
+import coil.size.Precision
 import com.ho.lolive.R
 import com.ho.lolive.domain.model.LiveRoom
 
@@ -32,40 +34,34 @@ class RoomPagingAdapter(
     ) : RecyclerView.ViewHolder(itemView) {
         private val coverImage: ImageView = itemView.findViewById(R.id.roomCoverImage)
         private val titleText: TextView = itemView.findViewById(R.id.roomTitleText)
-        private val platformIcon: ImageView = itemView.findViewById(R.id.roomPlatformIcon)
-        private val platformText: TextView = itemView.findViewById(R.id.roomPlatformText)
-
-        private var roomId: String? = null
+        private var bound: LiveRoom? = null
 
         init {
             itemView.setOnClickListener {
-                roomId?.let(onClick)
+                bound?.id?.let(onClick)
             }
         }
 
         fun bind(item: LiveRoom?) {
+            val previous = bound
+            bound = item
             if (item == null) {
-                roomId = null
-                titleText.text = ""
-                platformText.text = ""
-                coverImage.setImageResource(R.drawable.logo)
-                platformIcon.setImageResource(R.drawable.logo)
+                titleText.text = null
+                coverImage.dispose()
+                coverImage.setImageDrawable(null)
                 itemView.isEnabled = false
                 return
             }
-
-            roomId = item.id
-            titleText.text = item.title
-            platformText.text = item.platformTitle
-            coverImage.load(item.coverUrl) {
-                crossfade(false)
-                placeholder(R.drawable.logo)
-                error(R.drawable.logo)
-            }
-            platformIcon.load(item.platformIconUrl) {
-                crossfade(false)
-                placeholder(R.drawable.logo)
-                error(R.drawable.logo)
+            if (previous?.title != item.title) titleText.text = item.title
+            // 由 Coil 按 ImageView 实测尺寸采样，复用未变化的封面。
+            if (previous?.coverUrl != item.coverUrl) {
+                coverImage.load(item.coverUrl) {
+                    // 允许复用已有的足够大位图，避免横竖屏来回切换时重复解码。
+                    precision(Precision.INEXACT)
+                    crossfade(false)
+                    placeholder(R.color.home_outline)
+                    error(R.color.home_outline)
+                }
             }
             itemView.isEnabled = true
         }

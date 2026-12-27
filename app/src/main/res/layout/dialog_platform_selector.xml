@@ -6,6 +6,14 @@
     android:orientation="vertical"
     android:paddingBottom="16dp">
 
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:alpha="0.45"
+        android:background="@drawable/sheet_handle" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -21,7 +29,7 @@
             android:layout_weight="1"
             android:text="@string/select_platform"
             android:textColor="@color/home_text_primary"
-            android:textSize="18sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
@@ -39,13 +47,19 @@
         android:layout_marginTop="8dp"
         android:layout_marginEnd="16dp"
         android:hint="@string/platform_search_hint"
-        app:boxBackgroundMode="outline">
+        app:boxCornerRadiusTopStart="18dp"
+        app:boxCornerRadiusTopEnd="18dp"
+        app:boxCornerRadiusBottomStart="18dp"
+        app:boxCornerRadiusBottomEnd="18dp"
+        app:boxBackgroundMode="outline"
+        app:endIconMode="clear_text"
+        app:boxStrokeColor="@color/home_accent">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/platformSearchEdit"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:imeOptions="actionSearch"
+            android:imeOptions="actionSearch|flagNoExtractUi"
             android:inputType="text"
             android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
@@ -53,8 +67,11 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/platformRecycler"
         android:layout_width="match_parent"
-        android:layout_height="320dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:layout_marginTop="8dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         android:clipToPadding="false"
         android:paddingBottom="8dp" />
 
@@ -64,7 +81,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:paddingVertical="24dp"
-        android:text="@string/empty_platforms"
+        android:text="@string/no_platform_matches"
         android:textColor="@color/home_text_secondary"
         android:textSize="14sp"
         android:visibility="gone" />

@@ -49,23 +49,24 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val queryState = MutableStateFlow("")
-    private val selectedPlatformTitle = MutableStateFlow<String?>(null)
+    private val selectedPlatformKey = MutableStateFlow<String?>(null)
     private var platformsLoadJob: Job? = null
+    private var refreshGeneration = 0L
     private var refreshJob: Job? = null
     private var updateCheckJob: Job? = null
 
     val pagedRooms = combine(
-        selectedPlatformTitle,
+        selectedPlatformKey,
         queryState.debounce(350).distinctUntilChanged(),
-    ) { platformTitle, query ->
-        platformTitle to query
+    ) { platformAddress, query ->
+        platformAddress to query
     }
         .distinctUntilChanged()
-        .flatMapLatest { (platformTitle, query) ->
-            if (platformTitle.isNullOrBlank()) {
+        .flatMapLatest { (platformAddress, query) ->
+            if (platformAddress.isNullOrBlank()) {
                 flowOf(PagingData.empty())
             } else {
-                observeRoomsUseCase(platformTitle, query)
+                observeRoomsUseCase(platformAddress, query)
             }
         }
         .cachedIn(viewModelScope)
@@ -106,7 +107,7 @@ class HomeViewModel @Inject constructor(
         if (state.selectedPlatformAddress == address) return
 
         val selected = state.platforms.firstOrNull { it.address == address } ?: return
-        selectedPlatformTitle.value = selected.title
+        selectedPlatformKey.value = selected.address
         _uiState.update { it.copy(selectedPlatformAddress = address, errorMessage = null) }
         loadRoomsForPlatform(selected)
     }
@@ -163,11 +164,16 @@ class HomeViewModel @Inject constructor(
                         val selected = platforms.firstOrNull { it.address == preferredAddress }
                             ?: platforms.firstOrNull()
 
-                        selectedPlatformTitle.value = selected?.title
+                        if (selected == null) {
+                            refreshGeneration++
+                            refreshJob?.cancel()
+                        }
+                        selectedPlatformKey.value = selected?.address
                         _uiState.update {
                             it.copy(
                                 platforms = platforms,
                                 selectedPlatformAddress = selected?.address,
+                                isRefreshingRooms = selected != null && it.isRefreshingRooms,
                                 isLoadingPlatforms = false,
                                 errorMessage = null,
                             )
@@ -202,6 +208,7 @@ class HomeViewModel @Inject constructor(
     private fun loadRoomsForPlatform(platform: LivePlatform) {
         // Cancel any in-flight refresh (e.g. for a different platform) so switching platforms is
         // never silently dropped by a stale in-progress request.
+        val generation = ++refreshGeneration
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isRefreshingRooms = true, errorMessage = null) }
@@ -221,15 +228,9 @@ class HomeViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } finally {
-                // Only clear the refreshing flag when this launch is still the active refresh for
-                // the currently selected platform; otherwise a superseded launch would clobber the
-                // spinner of the newer one.
-                _uiState.update { state ->
-                    if (state.selectedPlatformAddress == platform.address) {
-                        state.copy(isRefreshingRooms = false)
-                    } else {
-                        state
-                    }
+                // 同一平台也可能连续刷新，旧请求不能关闭新请求的动画。
+                if (generation == refreshGeneration) {
+                    _uiState.update { it.copy(isRefreshingRooms = false) }
                 }
             }
         }

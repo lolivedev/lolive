@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PlatformListResponse(
     @SerialName("pingtai")
-    val platforms: List<PlatformDto> = emptyList(),
+    val platforms: List<PlatformDto>,
 )
 
 @Serializable
@@ -24,7 +24,7 @@ data class PlatformDto(
 @Serializable
 data class LiveRoomListResponse(
     @SerialName("zhubo")
-    val anchors: List<AnchorDto> = emptyList(),
+    val anchors: List<AnchorDto>,
 )
 
 @Serializable

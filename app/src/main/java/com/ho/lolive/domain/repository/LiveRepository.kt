@@ -9,11 +9,11 @@ import com.ho.lolive.domain.model.LiveRoomDetail
 import kotlinx.coroutines.flow.Flow
 
 interface LiveRepository {
-    fun observePagedRooms(platformTitle: String, query: String): Flow<PagingData<LiveRoom>>
+    fun observePagedRooms(platformAddress: String, query: String): Flow<PagingData<LiveRoom>>
     suspend fun getPlatforms(): AppResult<List<LivePlatform>>
     suspend fun refreshRooms(platform: LivePlatform): AppResult<Unit>
-    suspend fun getRoomDetail(roomId: String): AppResult<LiveRoomDetail>
-    suspend fun getPreviousRoomId(roomId: String): String?
-    suspend fun getNextRoomId(roomId: String): String?
+    suspend fun getRoomDetail(roomId: String, refresh: Boolean = false): AppResult<LiveRoomDetail>
+    suspend fun getPreviousRoomId(roomId: String, query: String = ""): String?
+    suspend fun getNextRoomId(roomId: String, query: String = ""): String?
     suspend fun getLatestRelease(): AppResult<AppUpdateInfo>
 }

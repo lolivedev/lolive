@@ -1,129 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/home_background"
-    android:orientation="vertical">
-
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
-        android:minHeight="?attr/actionBarSize"
-        android:paddingHorizontal="12dp"
-        app:title="@string/home_title"
-        app:titleCentered="false" />
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="12dp"
-        android:hint="@string/search_hint"
-        app:boxBackgroundMode="outline"
-        app:boxCornerRadiusBottomEnd="16dp"
-        app:boxCornerRadiusBottomStart="16dp"
-        app:boxCornerRadiusTopEnd="16dp"
-        app:boxCornerRadiusTopStart="16dp">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/searchEdit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="12dp"
-        app:cardBackgroundColor="@color/home_card"
-        app:cardCornerRadius="18dp"
-        app:strokeColor="@color/home_outline"
-        app:strokeWidth="1dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="10dp">
-
-            <ImageView
-                android:id="@+id/platformIcon"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:contentDescription="@null"
-                android:scaleType="centerCrop"
-                android:src="@drawable/logo" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/platformTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/select_platform"
-                    android:textColor="@color/home_text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/platformMeta"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/select_platform_hint"
-                    android:textColor="@color/home_text_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/switchPlatformButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/switch_platform" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <TextView
-        android:id="@+id/roomsSectionTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="12dp"
-        android:text="@string/rooms_section_title"
-        android:textColor="@color/home_text_primary"
-        android:textSize="17sp"
-        android:textStyle="bold" />
+    android:background="@color/home_background">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1">
-
+        android:layout_height="match_parent"
+        android:id="@+id/roomContent"
+        android:layout_marginTop="@dimen/action_height">
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
@@ -134,7 +20,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingBottom="12dp" />
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="16dp" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
         <LinearLayout
@@ -146,8 +35,9 @@
             android:visibility="gone">
 
             <ProgressBar
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:indeterminateTint="@color/home_accent" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -167,6 +57,14 @@
             android:paddingHorizontal="24dp"
             android:visibility="gone">
 
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginBottom="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_lo_signal"
+                android:tint="@color/home_accent" />
+
             <TextView
                 android:id="@+id/emptyText"
                 android:layout_width="wrap_content"
@@ -178,6 +76,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/emptyActionButton"
+                android:stateListAnimator="@animator/press_control"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -185,4 +84,129 @@
                 android:text="@string/refresh" />
         </LinearLayout>
     </FrameLayout>
-</LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/homeHeader"
+        android:clickable="true"
+        android:importantForAccessibility="no"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/home_background"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/brandRow"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/brand_height"
+            android:gravity="center_vertical"
+            android:paddingStart="@dimen/page_inset"
+            android:paddingEnd="108dp">
+            <TextView
+                android:id="@+id/wordmark"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
+                android:letterSpacing="-0.05"
+                android:maxLines="1"
+                android:text="@string/app_name"
+                android:textColor="@color/home_text_primary"
+                android:textSize="31sp"
+                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/brandSignal"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_lo_signal"
+                android:tint="@color/seed" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/platformRow"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/action_height"
+            android:gravity="center_vertical"
+            android:paddingStart="@dimen/page_inset"
+            android:paddingEnd="@dimen/page_inset">
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1">
+                <TextView
+                    android:id="@+id/switchPlatformButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:drawablePadding="4dp"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:text="@string/select_platform"
+                    android:textColor="@color/home_text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+            <TextView
+                android:id="@+id/platformMeta"
+                android:minWidth="96dp"
+                android:gravity="end"
+                style="@style/SectionLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/roomSearchBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:padding="8dp"
+            android:visibility="gone">
+            <ImageButton
+                android:id="@+id/closeSearch"
+                style="@style/TapIcon"
+                android:contentDescription="@string/close"
+                android:src="@drawable/ic_lo_back" />
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                app:boxCornerRadiusBottomEnd="20dp"
+                app:boxCornerRadiusBottomStart="20dp"
+                app:boxCornerRadiusTopEnd="20dp"
+                app:boxCornerRadiusTopStart="20dp"
+                app:endIconMode="clear_text"
+                app:hintEnabled="false">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/searchEdit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/search_hint"
+                    android:inputType="text"
+                    android:imeOptions="actionSearch|flagNoExtractUi"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/headerActions"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/action_height"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="6dp"
+        android:gravity="center_vertical">
+        <ImageButton
+            android:id="@+id/openSearch"
+            style="@style/TapIcon"
+            android:contentDescription="@string/search_hint"
+            android:src="@drawable/ic_lo_find" />
+        <ImageButton
+            android:id="@+id/openMore"
+            style="@style/TapIcon"
+            android:contentDescription="@string/more"
+            android:src="@drawable/ic_lo_more" />
+    </LinearLayout>
+</FrameLayout>

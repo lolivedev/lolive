@@ -8,5 +8,5 @@ import javax.inject.Inject
 class GetRoomDetailUseCase @Inject constructor(
     private val repository: LiveRepository,
 ) {
-    suspend operator fun invoke(roomId: String): AppResult<LiveRoomDetail> = repository.getRoomDetail(roomId)
+    suspend operator fun invoke(roomId: String, refresh: Boolean = false): AppResult<LiveRoomDetail> = repository.getRoomDetail(roomId, refresh)
 }

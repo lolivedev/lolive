@@ -13,7 +13,7 @@ interface LiveRoomDao {
     @Query(
         """
         SELECT * FROM live_rooms
-        WHERE platformTitle = :platformTitle
+        WHERE platformAddress = :platformAddress
           AND (
             :query = ''
             OR title LIKE '%' || :query || '%' ESCAPE '\'
@@ -21,17 +21,17 @@ interface LiveRoomDao {
         ORDER BY updatedAt DESC
         """,
     )
-    fun pagingSource(platformTitle: String, query: String): PagingSource<Int, LiveRoomEntity>
+    fun pagingSource(platformAddress: String, query: String): PagingSource<Int, LiveRoomEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(rooms: List<LiveRoomEntity>)
 
-    @Query("DELETE FROM live_rooms WHERE platformTitle = :platformTitle")
-    suspend fun clearByPlatform(platformTitle: String)
+    @Query("DELETE FROM live_rooms WHERE platformAddress = :platformAddress")
+    suspend fun clearByPlatform(platformAddress: String)
 
     @Transaction
-    suspend fun replacePlatformRooms(platformTitle: String, rooms: List<LiveRoomEntity>) {
-        clearByPlatform(platformTitle)
+    suspend fun replacePlatformRooms(platformAddress: String, rooms: List<LiveRoomEntity>) {
+        clearByPlatform(platformAddress)
         insertAll(rooms)
     }
 
@@ -41,40 +41,44 @@ interface LiveRoomDao {
     @Query(
         """
         SELECT id FROM live_rooms
-        WHERE platformTitle = :platformTitle AND updatedAt > :currentUpdatedAt
+        WHERE platformAddress = :platformAddress
+          AND (:query = '' OR title LIKE '%' || :query || '%' ESCAPE '\') AND updatedAt > :currentUpdatedAt
         ORDER BY updatedAt ASC, title COLLATE NOCASE ASC
         LIMIT 1
         """,
     )
-    suspend fun findPreviousRoomId(platformTitle: String, currentUpdatedAt: Long): String?
+    suspend fun findPreviousRoomId(platformAddress: String, currentUpdatedAt: Long, query: String): String?
 
     @Query(
         """
         SELECT id FROM live_rooms
-        WHERE platformTitle = :platformTitle AND updatedAt < :currentUpdatedAt
+        WHERE platformAddress = :platformAddress
+          AND (:query = '' OR title LIKE '%' || :query || '%' ESCAPE '\') AND updatedAt < :currentUpdatedAt
         ORDER BY updatedAt DESC, title COLLATE NOCASE ASC
         LIMIT 1
         """,
     )
-    suspend fun findNextRoomId(platformTitle: String, currentUpdatedAt: Long): String?
+    suspend fun findNextRoomId(platformAddress: String, currentUpdatedAt: Long, query: String): String?
 
     @Query(
         """
         SELECT id FROM live_rooms
-        WHERE platformTitle = :platformTitle
+        WHERE platformAddress = :platformAddress
+          AND (:query = '' OR title LIKE '%' || :query || '%' ESCAPE '\')
         ORDER BY updatedAt ASC, title COLLATE NOCASE ASC
         LIMIT 1
         """,
     )
-    suspend fun findOldestRoomId(platformTitle: String): String?
+    suspend fun findOldestRoomId(platformAddress: String, query: String): String?
 
     @Query(
         """
         SELECT id FROM live_rooms
-        WHERE platformTitle = :platformTitle
+        WHERE platformAddress = :platformAddress
+          AND (:query = '' OR title LIKE '%' || :query || '%' ESCAPE '\')
         ORDER BY updatedAt DESC, title COLLATE NOCASE ASC
         LIMIT 1
         """,
     )
-    suspend fun findNewestRoomId(platformTitle: String): String?
+    suspend fun findNewestRoomId(platformAddress: String, query: String): String?
 }

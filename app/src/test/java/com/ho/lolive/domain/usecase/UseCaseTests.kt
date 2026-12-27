@@ -72,18 +72,18 @@ private class FakeLiveRepository(
     private val refreshResult: AppResult<Unit> = AppResult.Success(Unit),
     private val detailResult: AppResult<LiveRoomDetail> = AppResult.Error(Throwable("missing")),
 ) : LiveRepository {
-    override fun observePagedRooms(platformTitle: String, query: String): Flow<PagingData<LiveRoom>> =
+    override fun observePagedRooms(platformAddress: String, query: String): Flow<PagingData<LiveRoom>> =
         flowOf(PagingData.empty())
 
     override suspend fun getPlatforms(): AppResult<List<LivePlatform>> = platformsResult
 
     override suspend fun refreshRooms(platform: LivePlatform): AppResult<Unit> = refreshResult
 
-    override suspend fun getRoomDetail(roomId: String): AppResult<LiveRoomDetail> = detailResult
+    override suspend fun getRoomDetail(roomId: String, refresh: Boolean): AppResult<LiveRoomDetail> = detailResult
 
-    override suspend fun getPreviousRoomId(roomId: String): String? = null
+    override suspend fun getPreviousRoomId(roomId: String, query: String): String? = null
 
-    override suspend fun getNextRoomId(roomId: String): String? = null
+    override suspend fun getNextRoomId(roomId: String, query: String): String? = null
 
     override suspend fun getLatestRelease(): AppResult<AppUpdateInfo> =
         AppResult.Error(Throwable("missing"))

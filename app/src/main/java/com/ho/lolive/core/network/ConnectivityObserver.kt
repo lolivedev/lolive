@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,21 +18,17 @@ class ConnectivityObserver @Inject constructor(
 ) {
     fun observe(): Flow<Boolean> = callbackFlow {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 trySend(hasUsableConnection(cm))
             }
 
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-                trySend(hasUsableConnection(cm))
+                trySend(networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
             }
 
             override fun onLost(network: Network) {
-                trySend(hasUsableConnection(cm))
+                trySend(false)
             }
 
             override fun onUnavailable() {
@@ -41,8 +36,8 @@ class ConnectivityObserver @Inject constructor(
             }
         }
 
+        cm.registerDefaultNetworkCallback(callback)
         trySend(hasUsableConnection(cm))
-        cm.registerNetworkCallback(request, callback)
         awaitClose { cm.unregisterNetworkCallback(callback) }
     }.distinctUntilChanged()
 

@@ -9,6 +9,7 @@ enum class FullScreenMode {
 }
 
 data class DetailUiState(
+    val wantsPlay: Boolean = true,
     val loading: Boolean = true,
     val room: LiveRoomDetail? = null,
     val currentRoomId: String? = null,
